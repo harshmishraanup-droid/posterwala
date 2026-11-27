@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>राजनीतिक पोस्टर मेकर</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;800&family=Noto+Sans+Gurmukhi:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff8f0;--card:#fff;--tx:#2b1a0a;--mut:#7a6552;--sf:#FF6A00;--gr:#138808;--bd:#f0d9c0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b130b;--card:#2a1d12;--tx:#fbeedd;--mut:#c4a98d;--bd:#4a3523}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Noto Sans Devanagari','Noto Sans Gurmukhi',system-ui,sans-serif}
+header{background:linear-gradient(90deg,var(--sf),#ff8c2e 60%,var(--gr));color:#fff;padding:18px 16px;text-align:center}
+header h1{margin:0;font-size:22px;font-weight:800}
+header p{margin:4px 0 0;font-size:13px;opacity:.95}
+main{max-width:900px;margin:0 auto;padding:14px;display:grid;gap:14px}
+@media(min-width:760px){main{grid-template-columns:1fr 1fr;align-items:start}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+h2{font-size:15px;margin:0 0 10px;color:var(--sf)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--bd);background:transparent;color:var(--tx);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.chip.on{background:var(--sf);border-color:var(--sf);color:#fff}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input[type=text]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:16px}
+input[type=file]{width:100%;font-size:14px}
+.lang{display:flex;gap:8px}
+.lang .chip{flex:1;text-align:center}
+canvas{width:100%;height:auto;border-radius:12px;display:block;border:1px solid var(--bd)}
+.dl{width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--sf),var(--gr));color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+</style>
+</head>
+<body>
+<header><h1>🪧 राजनीतिक पोस्टर मेकर</h1><p>पार्टी चुनें • नाम और फोटो डालें • पोस्टर तैयार</p></header>
+<main>
+<section class="card">
+<h2>1. पार्टी चुनें</h2>
+<div class="chips" id="parties"></div>
+<h2 style="margin-top:16px">2. भाषा</h2>
+<div class="lang"><button class="chip on" data-l="hi">हिन्दी</button><button class="chip" data-l="pa">ਪੰਜਾਬੀ</button></div>
+<label for="nm">3. नाम</label>
+<input type="text" id="nm" placeholder="उम्मीदवार / नेता का नाम">
+<label for="ds">पद / क्षेत्र (वैकल्पिक)</label>
+<input type="text" id="ds" placeholder="जैसे: वार्ड 12 / अमृतसर">
+<label for="ph">4. फोटो</label>
+<input type="file" id="ph" accept="image/*">
+</section>
+<section class="card">
+<h2>पोस्टर प्रीव्यू</h2>
+<canvas id="cv" width="1080" height="1350"></canvas>
+<button class="dl" id="dl">⬇️ पोस्टर डाउनलोड करें</button>
+<div class="note">पार्टी चिन्ह (लोगो) आप खुद एडिट करके जोड़ सकते हैं।</div>
+</section>
+</main>
+<script>
+var P=[
+{k:'BJP',hi:'भारतीय जनता पार्टी',pa:'ਭਾਰਤੀ ਜਨਤਾ ਪਾਰਟੀ',c:['#FF6A00','#138808']},
+{k:'INC',hi:'भारतीय राष्ट्रीय कांग्रेस',pa:'ਭਾਰਤੀ ਰਾਸ਼ਟਰੀ ਕਾਂਗਰਸ',c:['#0B8FD6','#138808']},
+{k:'SAD',hi:'शिरोमणि अकाली दल',pa:'ਸ਼੍ਰੋਮਣੀ ਅਕਾਲੀ ਦਲ',c:['#1B3A8C','#4b6fd1']},
+{k:'BJP-SAD',hi:'भाजपा - अकाली दल गठबंधन',pa:'ਭਾਜਪਾ - ਅਕਾਲੀ ਦਲ ਗੱਠਜੋੜ',c:['#FF6A00','#1B3A8C']},
+{k:'AAP',hi:'आम आदमी पार्टी',pa:'ਆਮ ਆਦਮੀ ਪਾਰਟੀ',c:['#0066A4','#00a3e0']},
+{k:'BSP',hi:'बहुजन समाज पार्टी',pa:'ਬਹੁਜਨ ਸਮਾਜ ਪਾਰਟੀ',c:['#22409A','#5b78d6']},
+{k:'SPA',hi:'समाजवादी पार्टी',pa:'ਸਮਾਜਵਾਦੀ ਪਾਰਟੀ',c:['#E4202B','#138808']},
+{k:'ASP',hi:'आज़ाद समाज पार्टी',pa:'ਆਜ਼ਾਦ ਸਮਾਜ ਪਾਰਟੀ',c:['#1E4DB7','#0c2a6e']},
+{k:'WPD',hi:'WPD पार्टी',pa:'WPD ਪਾਰਟੀ',c:['#555b66','#2b2f36']}
+];
+var T={hi:{s:'जनता की सेवा, हमारा संकल्प',b:'आपका अपना उम्मीदवार',v:'आपका एक वोट, देश का भविष्य'},
+pa:{s:'ਜਨਤਾ ਦੀ ਸੇਵਾ, ਸਾਡਾ ਸੰਕਲਪ',b:'ਤੁਹਾਡਾ ਆਪਣਾ ਉਮੀਦਵਾਰ',v:'ਤੁਹਾਡੀ ਇੱਕ ਵੋਟ, ਦੇਸ਼ ਦਾ ਭਵਿੱਖ'}};
+var st={p:0,l:'hi',img:null};
+var cv=document.getElementById('cv'),x=cv.getContext('2d');
+var box=document.getElementById('parties');
+P.forEach(function(p,i){var b=document.createElement('button');b.className='chip'+(i==0?' on':'');b.textContent=p.k;b.onclick=function(){st.p=i;[].forEach.call(box.children,function(c,j){c.classList.toggle('on',j==i)});draw()};box.appendChild(b)});
+[].forEach.call(document.querySelectorAll('.lang .chip'),function(b){b.onclick=function(){st.l=b.dataset.l;[].forEach.call(document.querySelectorAll('.lang .chip'),function(c){c.classList.toggle('on',c==b)});draw()}});
+document.getElementById('nm').oninput=draw;document.getElementById('ds').oninput=draw;
+document.getElementById('ph').onchange=function(e){var f=e.target.files[0];if(!f)return;var im=new Image();im.onload=function(){st.img=im;draw()};im.src=URL.createObjectURL(f)};
+function fit(t,w,size,wt,fam){do{x.font=wt+' '+size+'px '+fam;size-=2}while(x.measureText(t).width>w&&size>20);return size}
+function draw(){
+var p=P[st.p],t=T[st.l],fam="'Noto Sans Devanagari','Noto Sans Gurmukhi',sans-serif",W=1080,H=1350;
+var g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,p.c[0]);g.addColorStop(1,p.c[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+x.fillStyle='rgba(255,255,255,.10)';x.beginPath();x.arc(W,0,420,0,7);x.fill();x.beginPath();x.arc(0,H,360,0,7);x.fill();
+x.fillStyle='rgba(255,255,255,.95)';x.fillRect(0,0,W,150);
+x.fillStyle=p.c[0];x.fillRect(0,150,W,10);
+x.textAlign='center';x.textBaseline='middle';
+x.fillStyle='#2b1a0a';fit(p[st.l],W-100,64,800,fam);x.fillText(p[st.l],W/2,78);
+var cx=W/2,cy=500,r=250;
+x.save();x.beginPath();x.arc(cx,cy,r+14,0,7);x.fillStyle='#fff';x.fill();x.restore();
+x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();
+if(st.img){var s=Math.max(2*r/st.img.width,2*r/st.img.height),w=st.img.width*s,h=st.img.height*s;x.drawImage(st.img,cx-w/2,cy-h/2,w,h)}
+else{x.fillStyle='rgba(255,255,255,.85)';x.fillRect(cx-r,cy-r,2*r,2*r);x.fillStyle='#bbb';x.beginPath();x.arc(cx,cy-60,80,0,7);x.fill();x.beginPath();x.arc(cx,cy+190,150,Math.PI,0);x.fill()}
+x.restore();
+var nm=document.getElementById('nm').value.trim()||(st.l=='hi'?'आपका नाम':'ਤੁਹਾਡਾ ਨਾਮ'),ds=document.getElementById('ds').value.trim();
+x.fillStyle='#fff';x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=12;
+fit(nm,W-120,100,800,fam);x.fillText(nm,W/2,860);
+if(ds){fit(ds,W-160,50,500,fam);x.fillText(ds,W/2,945)}
+x.shadowBlur=0;
+x.fillStyle='rgba(255,255,255,.95)';x.fillRect(0,1010,W,5);
+x.fillStyle='#fff';fit(t.s,W-120,58,800,fam);x.fillText(t.s,W/2,1090);
+x.fillStyle='#fff';fit(t.b,W-300,44,500,fam);var bw=x.measureText(t.b).width+80;
+x.fillStyle='rgba(255,255,255,.95)';rr(W/2-bw/2,1150,bw,76,38);x.fill();
+x.fillStyle=p.c[0]=='#555b66'?'#2b2f36':p.c[0];fit(t.b,W-300,44,800,fam);x.fillText(t.b,W/2,1190);
+x.fillStyle='rgba(255,255,255,.9)';fit(t.v,W-120,38,500,fam);x.fillText(t.v,W/2,1285);
+}
+function rr(a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+document.getElementById('dl').onclick=function(){try{var a=document.createElement('a');a.download='poster.png';a.href=cv.toDataURL('image/png');a.click()}catch(e){alert('डाउनलोड नहीं हो सका: इमेज को देर तक दबाकर सेव करें।')}};
+draw();
+if(document.fonts){Promise.all([document.fonts.load("800 40px 'Noto Sans Devanagari'"),document.fonts.load("800 40px 'Noto Sans Gurmukhi'")]).then(draw).catch(function(){})}
+</script>
+</body>
+</html>
